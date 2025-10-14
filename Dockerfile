@@ -1,7 +1,6 @@
 FROM debian:latest
 
 ENV DEBIAN_FRONTEND=noninteractive
-ARG LINUX_VER=6.16.4
 
 RUN apt-get update
 RUN apt-get -y dist-upgrade
