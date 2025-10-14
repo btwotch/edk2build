@@ -12,12 +12,16 @@ RUN apt-file update
 RUN apt-get -y install git
 RUN apt-get -y install wget
 
-WORKDIR /usr/src
-RUN git clone https://github.com/tianocore/edk2.git
+RUN mkdir /usr/src/edk2
 WORKDIR /usr/src/edk2
+RUN git clone https://github.com/tianocore/edk2.git
+RUN git clone https://github.com/tianocore/edk2-platforms.git
+RUN git clone https://github.com/tianocore/edk2-non-osi.git
+
+ENV PACKAGES_PATH=/usr/src/edk2/edk2:/usr/src/edk2/edk2-platforms:/usr/src/edk2/edk2-non-osi
+
+WORKDIR /usr/src/edk2/edk2
 RUN git submodule update --init
-RUN git clone https://github.com/google/brotli.git
-RUN wget https://github.com/tianocore/edk2/releases/download/edk2-stable202011/submodule-BaseTools-Source-C-BrotliCompress-brotli.zip
 
 RUN apt-get -y install build-essential
 RUN apt-get -y install bison
@@ -34,16 +38,24 @@ RUN apt-get -y install ccache
 RUN apt-get -y install python3
 RUN apt-get -y install python3-apt
 RUN apt-get -y install uuid-dev
-RUN apt-get -y install unzip
+RUN apt-get -y install binutils-aarch64-linux-gnu
+RUN apt-get -y install gcc-aarch64-linux-gnu
+RUN apt-get -y install cpp-aarch64-linux-gnu
+RUN apt-get -y install clang
+RUN apt-get -y install llvm
+RUN apt-get -y install lld
 
 
+ENV EDK_TOOLS_PATH=/usr/src/edk2/edk2/BaseTools
 WORKDIR /usr/src/edk2
 RUN --mount=type=cache,id=ccache,target=/ccache \
 	ccache -z; \
-	CCACHE_DIR=/ccache make CC="ccache gcc" -C BaseTools -j $(nproc); \
+	CCACHE_DIR=/ccache make CC="ccache gcc" -C edk2/BaseTools -j $(nproc); \
 	ccache --show-stats;
-ADD target.txt /usr/src/edk2/Conf/target.txt
-RUN --mount=type=cache,id=ccache,target=/ccache \
-	bash -c 'source edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" bear -- build'
+
+RUN --mount=type=cache,id=ccache-arm64,target=/ccache \
+	bash -c 'source edk2/edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" GCC_AARCH64_PREFIX=aarch64-linux-gnu- bear -- build -a AARCH64 -t GCC -p Platform/Qemu/SbsaQemu/SbsaQemu.dsc'
+RUN --mount=type=cache,id=ccache-x64,target=/ccache \
+	bash -c 'source edk2/edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" bear --append -- build -a X64 -t GCC -p OvmfPkg/OvmfPkgX64.dsc'
 #RUN --mount=type=cache,id=ccache,target=/ccache \
 #	bash -c 'source edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" bear -- ./OvmfPkg/build.sh'
