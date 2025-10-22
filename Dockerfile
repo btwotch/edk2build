@@ -54,6 +54,8 @@ RUN --mount=type=cache,id=ccache,target=/ccache \
 
 RUN --mount=type=cache,id=ccache-arm64,target=/ccache \
 	bash -c 'source edk2/edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" GCC_AARCH64_PREFIX=aarch64-linux-gnu- bear -- build -a AARCH64 -t GCC -p Platform/Qemu/SbsaQemu/SbsaQemu.dsc'
+RUN --mount=type=cache,id=ccache-arm64,target=/ccache \
+	bash -c 'source edk2/edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" GCC_AARCH64_PREFIX=aarch64-linux-gnu- bear --append -- build -a AARCH64 -t GCC -p ArmVirtPkg/ArmVirtQemu.dsc'
 RUN --mount=type=cache,id=ccache-x64,target=/ccache \
 	bash -c 'source edk2/edksetup.sh && CCACHE_DIR=/ccache CC="ccache gcc" bear --append -- build -a X64 -t GCC -p OvmfPkg/OvmfPkgX64.dsc'
 #RUN --mount=type=cache,id=ccache,target=/ccache \
